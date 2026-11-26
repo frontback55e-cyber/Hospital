@@ -1,0 +1,352 @@
+/* Configuração geral */
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Segoe UI', Arial, sans-serif;
+    background:
+        linear-gradient(135deg, #000000e0 0%, #0d0606 45%, #000000 100%);
+    color:#010304;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:relative;
+    overflow-x:hidden;
+}
+
+/* Efeito de iluminação hospitalar */
+body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+        radial-gradient(circle at 10% 20%, rgba(0, 0, 0, 0.18), transparent 35%),
+        radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.909), transparent 35%),
+        linear-gradient(120deg, transparent, rgba(0, 0, 0, 0.18));
+    z-index:-1;
+}
+
+/* Pequeno efeito tecnológico */
+body::after{
+    content:"";
+    position:fixed;
+    width:350px;
+    height:350px;
+    background:rgba(52,152,219,0.08);
+    border-radius:50%;
+    top:-100px;
+    right:-100px;
+    filter:blur(10px);
+    z-index:-1;
+}
+
+/* Container principal */
+.container{
+    width:90%;
+    max-width:1100px;
+    background:rgba(0, 0, 0, 0.952);
+    border-radius:20px;
+    padding:30px;
+    box-shadow:
+        0 15px 40px rgba(0,90,150,0.18),
+        inset 0 0 20px rgba(255,255,255,0.8);
+    border:1px solid rgba(52,152,219,0.15);
+    backdrop-filter:blur(8px);
+
+}
+
+.container img{
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25);
+}
+
+
+
+/* Títulos */
+h2{
+    color:#33363b;
+    margin-bottom:15px;
+    border-left:5px solid #33363b;
+    padding-left:10px;
+    text-align: center;
+}
+
+/* Campos */
+input,
+select,
+textarea{
+    width:100%;
+    padding:13px;
+    margin-top:12px;
+    border:1px solid #d0d7de;
+    border-radius:10px;
+    font-size:15px;
+    transition:.3s;
+    background:#fafafa;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    outline:none;
+    border-color:#33363b;
+    background:white;
+    box-shadow:0 0 8px rgba(41, 45, 51, 0.25);
+}
+
+textarea{
+    min-height:120px;
+    resize:vertical;
+}
+
+/* Botão */
+button{
+    width:100%;
+    padding:14px;
+    margin-top:18px;
+    border:none;
+    border-radius:10px;
+    background:linear-gradient(90deg,#44464a,#44464a);
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:.3s;
+}
+
+button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 15px rgba(13,110,253,.3);
+}
+
+/* Card do paciente */
+.card{
+    margin-top:20px;
+    background:white;
+    border-left:6px solid #33363b;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 5px 20px rgba(0,0,0,.08);
+    transition:.3s;
+}
+
+.card:hover{
+    transform:translateY(-3px);
+}
+
+.card h3{
+    color:#33363b;
+    margin-bottom:10px;
+}
+
+.card p{
+    margin:6px 0;
+    color:#555;
+}
+
+/* Status */
+.verde,
+.amarelo,
+.vermelho{
+    display:inline-block;
+    padding:7px 14px;
+    border-radius:20px;
+    color:white;
+    font-size:14px;
+    font-weight:bold;
+}
+
+.verde{
+    background:#28a745;
+}
+
+.amarelo{
+    background:#ffc107;
+    color:#222;
+}
+
+.vermelho{
+    background:#dc3545;
+}
+
+/* Informações em grade */
+.info-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-top:20px;
+}
+
+/* Cartões de resumo */
+.info-box{
+    background:#f8fbff;
+    border-radius:12px;
+    padding:18px;
+    text-align:center;
+    border:1px solid #d9e9ff;
+}
+
+.info-box h3{
+    color:#0d6efd;
+    font-size:28px;
+}
+
+.info-box p{
+    color:#666;
+    margin-top:5px;
+}
+
+/* Responsividade */
+@media(max-width:768px){
+
+    .container{
+        width:95%;
+        padding:20px;
+    }
+
+    header{
+        font-size:22px;
+    }
+
+}
+h2 {
+
+    color: #dc3545;
+}
+.logo-hospital {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, #0d6efd, #198754);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 15px;
+    font-family: Arial, sans-serif;
+    font-size: 28px;
+    font-weight: bold;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    margin: 20px 0;
+}
+
+.logo-icon {
+    width: 50px;
+    height: 50px;
+    background: #fff;
+    color: #198754;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.logo-text {
+    letter-spacing: 1px;
+}
+.logo-medica{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: Arial, sans-serif;
+}
+
+.logo-medica h2{
+    margin: 0;
+    color: #0b6e99;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* Círculo da logo */
+.cruz{
+    width: 55px;
+    height: 55px;
+    background: linear-gradient(135deg, #040707, #000000);
+    border-radius: 50%;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+}
+
+/* Cruz branca */
+.cruz::before,
+.cruz::after{
+    content: "";
+    position: absolute;
+    background: #000000;
+    border-radius: 3px;
+}
+
+.cruz::before{
+    width: 12px;
+    height: 34px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.cruz::after{
+    width: 34px;
+    height: 12px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Efeito ao passar o mouse */
+.logo-medica:hover .cruz{
+    transform: rotate(10deg) scale(1.08);
+    transition: .3s;
+}
+.logo-medicacoes{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: Arial, sans-serif;
+}
+
+.logo-medicacoes h2{
+    margin: 0;
+    color: #0b6e99;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* Cápsula */
+.capsula{
+    width: 58px;
+    height: 28px;
+    background: linear-gradient(90deg, #00bcd4 50%, #ffffff 50%);
+    border: 2px solid #0b6e99;
+    border-radius: 20px;
+    transform: rotate(-35deg);
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+}
+
+/* Linha divisória */
+.capsula span{
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background: #0b6e99;
+    transform: translateX(-50%);
+}
+
+/* Efeito ao passar o mouse */
+.logo-medicacoes:hover .capsula{
+    transform: rotate(-35deg) scale(1.08);
+    transition: .3s;
+}
+
