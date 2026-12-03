@@ -1,61 +1,168 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <link rel="stylesheet" href="css/index.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Pro - Medicações</title>
+<link rel="stylesheet" href="css/index.css">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0b0b0b;color:#fff;font-family:Arial,sans-serif}
+.container{width:92%;max-width:1100px;margin:30px auto}
+h2{border-left:4px solid #e50914;padding-left:12px}
+.card{background:#1c1c1c;border:1px solid #363636;border-radius:10px;padding:20px;margin:16px 0}
+.card h3{margin-top:0;color:#fff}
+.card p{color:#ddd;line-height:1.5;overflow-wrap:anywhere}
+.mensagem{color:#bbb;padding:18px;background:#1c1c1c;border-radius:8px}
+.erro{color:#ff9b9b;border-left:4px solid #e50914;padding:12px;background:#281416;border-radius:6px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+button{padding:10px 16px;border:0;border-radius:7px;background:#e50914;color:white;font-weight:bold;cursor:pointer}
+.med-item{margin:6px 0;padding:9px 12px;background:#292929;border-radius:6px}
+</style>
 </head>
 
 <body>
 
-<div class="container">
-<h2>Medicaçoes</h2>
- 
-    <img src="ChatGPT Image 21_08_2026, 12_36_46.png">
+<main class="container">
+
+<div class="topo">
+<h2>Medicações prescritas</h2>
+<button type="button" onclick="carregarMedicacoesPrescritas()">Atualizar</button>
 </div>
 
-  <!-- IMPLEMENTADO: local onde a lista de medicações será exibida -->
-  <div id="listaMedicacoes"></div>
-
+<div id="listaMedicacoes" aria-live="polite">
+<p class="mensagem">Carregando medicações...</p>
 </div>
+
+</main>
 
 <script>
 
-// IMPLEMENTADO: busca as consultas salvas e mostra as medicações
-function carregarMedicacoesPrescritas() {
-  fetch("/medicacoes")
-    .then(r => r.json())
-    .then(data => {
-      const div = document.getElementById("listaMedicacoes");
+// Usa o mesmo domínio do sistema hospedado no Render.
+const API_BASE = window.location.origin;
 
-      div.innerHTML = "";
+async function carregarMedicacoesPrescritas(){
 
-      if (data.length === 0) {
-        div.innerHTML = "<p>Nenhuma medicação prescrita.</p>";
-        return;
-      }
+const div = document.getElementById("listaMedicacoes");
 
-      data.forEach(c => {
-        div.innerHTML += `
-          <div class="card">
-            <h3>${c.paciente}</h3>
+div.innerHTML = '<p class="mensagem">Carregando medicações...</p>';
 
-            <p>
-              <b>Medicação:</b>
-              ${c.medicacao}
-            </p>
+try{
 
-            <p>
-              <b>Diagnóstico:</b>
-              ${c.diagnostico}
-            </p>
+const resposta = await fetch(`${API_BASE}/medicacoes`,{
+headers:{
+"Accept":"application/json"
+}
+});
 
-            <p>
-              <b>Observações:</b>
-              ${c.obs || "Nenhuma"}
-            </p>
-          </div>
-        `;
-      });
-    });
+const texto = await resposta.text();
+
+let data;
+
+try{
+data = texto ? JSON.parse(texto) : [];
+}catch{
+throw new Error("O servidor não retornou JSON para /medicacoes. Verifique a rota no Render.");
+}
+
+if(!resposta.ok){
+throw new Error(data.erro || data.mensagem || `Erro HTTP ${resposta.status}`);
+}
+
+if(!Array.isArray(data)){
+throw new Error("A resposta de /medicacoes está inválida.");
+}
+
+div.innerHTML = "";
+
+if(data.length === 0){
+div.innerHTML = '<p class="mensagem">Nenhuma medicação prescrita.</p>';
+return;
+}
+
+data.forEach(consulta=>{
+
+const card = document.createElement("section");
+card.className = "card";
+
+const titulo = document.createElement("h3");
+titulo.textContent = consulta.paciente || "Paciente não informado";
+card.appendChild(titulo);
+
+const label = document.createElement("p");
+label.innerHTML = "<strong>Medicação:</strong>";
+card.appendChild(label);
+
+const lista = document.createElement("div");
+
+const medicacoes = Array.isArray(consulta.medicacao)
+? consulta.medicacao
+: (consulta.medicacao
+? [{nome:consulta.medicacao,quantidade:consulta.quantidadePrescrita}]
+: []);
+
+if(medicacoes.length){
+
+medicacoes.forEach(med=>{
+
+const item = document.createElement("div");
+item.className = "med-item";
+
+const nome = med.nome || "Medicamento não informado";
+
+const quantidade = med.quantidade != null
+? ` — Quantidade: ${med.quantidade}`
+: "";
+
+item.textContent = `${nome}${quantidade}`;
+
+lista.appendChild(item);
+
+});
+
+}else{
+
+const vazio = document.createElement("p");
+vazio.textContent = "Nenhuma medicação registrada nesta consulta.";
+lista.appendChild(vazio);
+
+}
+
+card.appendChild(lista);
+
+const diagnostico = document.createElement("p");
+diagnostico.innerHTML = "<strong>Diagnóstico:</strong> ";
+diagnostico.appendChild(
+document.createTextNode(consulta.diagnostico || "Não informado")
+);
+card.appendChild(diagnostico);
+
+const obs = document.createElement("p");
+obs.innerHTML = "<strong>Observações:</strong> ";
+obs.appendChild(
+document.createTextNode(consulta.obs || "Nenhuma")
+);
+card.appendChild(obs);
+
+div.appendChild(card);
+
+});
+
+}catch(erro){
+
+console.error("Erro ao carregar medicações:",erro);
+
+div.innerHTML = "";
+
+const aviso = document.createElement("p");
+aviso.className = "erro";
+aviso.textContent = erro.message || "Não foi possível carregar as medicações.";
+
+div.appendChild(aviso);
+
+}
+
 }
 
 carregarMedicacoesPrescritas();
