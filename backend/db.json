@@ -516,3 +516,108 @@
     }
   ]
 }
+{
+  "usuarios": [
+    {
+      "id": 1,
+      "usuario": "triagem",
+      "senha": "123",
+      "tipo": "triagem"
+    },
+    {
+      "id": 2,
+      "usuario": "medico",
+      "senha": "123",
+      "tipo": "medico"
+    },
+    {
+      "id": 3,
+      "usuario": "atendimento",
+      "senha": "123",
+      "tipo": "atendimento"
+    },
+    {
+      "id": 1792669611453,
+      "usuario": "wali",
+      "senha": "123",
+      "tipo": "triagem"
+    }
+  ],
+  "pacientes": [],
+  "triagens": [],
+  "consultas": [],
+  "tvAtual": null,
+  "tvHistorico": [],
+  "estoque": [
+    {
+      "id": 1,
+      "nome": "Dipirona",
+      "quantidade": 100,
+      "unidade": "comprimidos",
+      "categoria": "Analgésico/Antipirético"
+    },
+    {
+      "id": 2,
+      "nome": "Paracetamol",
+      "quantidade": 80,
+      "unidade": "comprimidos",
+      "categoria": "Analgésico/Antipirético"
+    },
+    {
+      "id": 3,
+      "nome": "Ibuprofeno",
+      "quantidade": 60,
+      "unidade": "comprimidos",
+      "categoria": "Anti-inflamatório"
+    },
+    {
+      "id": 4,
+      "nome": "Amoxicilina",
+      "quantidade": 50,
+      "unidade": "cápsulas",
+      "categoria": "Antibiótico"
+    },
+    {
+      "id": 5,
+      "nome": "Azitromicina",
+      "quantidade": 40,
+      "unidade": "comprimidos",
+      "categoria": "Antibiótico"
+    },
+    {
+      "id": 6,
+      "nome": "Loratadina",
+      "quantidade": 70,
+      "unidade": "comprimidos",
+      "categoria": "Antialérgico"
+    },
+    {
+      "id": 7,
+      "nome": "Omeprazol",
+      "quantidade": 90,
+      "unidade": "cápsulas",
+      "categoria": "Protetor Gástrico"
+    },
+    {
+      "id": 8,
+      "nome": "Buscopan",
+      "quantidade": 50,
+      "unidade": "comprimidos",
+      "categoria": "Antiespasmódico"
+    },
+    {
+      "id": 9,
+      "nome": "Dramin",
+      "quantidade": 45,
+      "unidade": "comprimidos",
+      "categoria": "Antiemético"
+    },
+    {
+      "id": 10,
+      "nome": "Soro fisiológico",
+      "quantidade": 120,
+      "unidade": "frascos",
+      "categoria": "Solução"
+    }
+  ]
+}
