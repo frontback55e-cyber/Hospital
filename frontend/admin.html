@@ -1,325 +1,320 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Cadastro Simples</title>
     <link rel="stylesheet" href="/frontend/css/index.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            background: #0b0b0b;
+            color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            background: #161616;
+            padding: 35px;
+            border: 1px solid #333;
+            border-top: 4px solid #e50914;
+            border-radius: 14px;
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6);
+        }
+
+        a {
+            transition: color 0.3s;
+        }
+
+        a:hover {
+            color: #ff333d !important;
+        }
+
+        h2 {
+            font-size: 27px;
+            text-align: center;
+            margin-bottom: 28px;
+            color: #fff;
+            letter-spacing: 0.5px;
+        }
+
+        h2::after {
+            content: "";
+            display: block;
+            width: 55px;
+            height: 3px;
+            background: #e50914;
+            margin: 12px auto 0;
+            border-radius: 5px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px 15px;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            background: #222;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        input:focus, select:focus {
+            border-color: #e50914;
+            box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.15);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 5px;
+            border: none;
+            border-radius: 8px;
+            background: #e50914;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        button:hover {
+            background: #b80710;
+            transform: translateY(-2px);
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #383838;
+            margin: 28px 0 !important;
+        }
+
+        h3 {
+            font-size: 18px;
+            color: #fff;
+            margin-bottom: 18px;
+            padding-left: 10px;
+            border-left: 3px solid #e50914;
+        }
+
+        #listaUsuarios {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background: #202020;
+            border: 1px solid #363636;
+            border-left: 4px solid #e50914;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 10px;
+            color: #ddd;
+            font-size: 14px;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+        }
+
+        .card b {
+            color: #fff;
+        }
+
+        .botao-excluir {
+            width: auto;
+            padding: 8px 15px;
+            margin-top: 12px;
+            background: #e50914;
+            font-size: 13px;
+        }
+
+        .botao-excluir:hover {
+            background: #a80000;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px 10px;
+                align-items: flex-start;
+            }
+
+            .container {
+                padding: 25px 18px;
+                margin-top: 15px;
+            }
+
+            h2 {
+                font-size: 23px;
+            }
+        }
+    </style>
 </head>
+
 <body>
     <div class="container">
-     <a href="almoxarifado.html" style="
-    position: fixed;
-    top: 20px;
-    right: 20px;
-   background: red;
-    padding: 8px 12px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 145px;
-    height: 55px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-    z-index: 1000;
-">
-    <img src="Placa de Almoxarifado em Preto e Branco.png"
-         style="
-            width: 120px;
-            height: 100px;
-            object-fit: contain;
-         ">
-</a>
 
-        <a href="index.html" style="text-decoration: none; color: #3498db;
-        font-size: 14px; display:inline-block;
-        margin-bottom:12px">Voltar para o login </a>
-        <h2> Cadastrar Usuário</h2>
+        <a href="almoxarifado.html" style="
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: red;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 145px;
+            height: 55px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        ">
+            <img src="Placa de Almoxarifado em Preto e Branco.png"
+                 style="width: 120px; height: 100px; object-fit: contain;">
+        </a>
 
+        <a href="index.html" style="
+            text-decoration: none;
+            color: #3498db;
+            font-size: 14px;
+            display: inline-block;
+            margin-bottom: 12px;
+        ">Voltar para o login</a>
 
-
-
-
-
+        <h2>Cadastrar Usuário</h2>
 
         <form id="formUsuario">
-<input type="text" id="usuario" placeholder="Nome de Usuário (Login)" required>
+            <input type="text" id="usuario"
+                   placeholder="Nome de Usuário (Login)" required>
 
-<input type="password" id="senha" placeholder="Senha" required>
+            <input type="password" id="senha"
+                   placeholder="Senha" required>
 
-<select id="tipo" required>
+            <select id="tipo" required>
+                <option value="">Selecione o Setor</option>
+                <option value="atendimento">Atendimento</option>
+                <option value="triagem">Triagem</option>
+                <option value="medico">Médico</option>
+            </select>
 
-<option value="">Selecione o Setor</option>
-<option value="atendimento">Atendimento</option>
-<option value="triagem">Triagem</option>
-<option value="medico">Médico</option>
-</select>
-
-<button type="submit">Cadastrar Usuário</button>
+            <button type="submit">Cadastrar Usuário</button>
         </form>
 
+        <hr>
 
-<hr style="margin: 25px 0; border: none; border-top: 1px solid #ccc; ">
+        <h3>Usuários Cadastrados</h3>
+        <div id="listaUsuarios"></div>
 
-
-
-<h3> Usuarios Cadastrados</h3>
-<div id="listaUsuarios"></div>
     </div>
 
-
-
 <script>
+    const API_BASE = "https://hospital-1-7jnv.onrender.com";
 
-    // 1. Cadastrar usuario ao enviar o formulario
-    document.getElementById("formUsuario").addEventListener("submit",
-    function(e) {
+    // Cadastrar usuário
+    document.getElementById("formUsuario").addEventListener("submit", function(e) {
         e.preventDefault();
-
 
         const usuario = document.getElementById("usuario").value;
         const senha = document.getElementById("senha").value;
         const tipo = document.getElementById("tipo").value;
 
-        fetch("/usuarios", {
-
-
+        fetch(`${API_BASE}/usuarios`, {
             method: "POST",
-            headers: {"Content-Type": "application/json" },
-            body: JSON.stringify({usuario, senha, tipo})
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ usuario, senha, tipo })
         })
         .then(res => res.json())
         .then(dados => {
-
             if (dados.erro) {
-                alert("Erro:" + dados.erro);
-            }else {
-
-                alert("Usuário cadstrado com sucesso!");
+                alert("Erro: " + dados.erro);
+            } else {
+                alert("Usuário cadastrado com sucesso!");
                 document.getElementById("formUsuario").reset();
                 carregarUsuarios();
             }
+        })
+        .catch(() => alert("Erro ao cadastrar usuário."));
+    });
+
+    // Carregar usuários
+    function carregarUsuarios() {
+        fetch(`${API_BASE}/usuarios`)
+        .then(res => res.json())
+        .then(usuarios => {
+            const div = document.getElementById("listaUsuarios");
+            div.innerHTML = "";
+
+            usuarios.forEach(u => {
+                const card = document.createElement("div");
+                card.className = "card";
+
+                const texto = document.createElement("div");
+                texto.textContent = `Usuário: ${u.usuario} | Setor: ${u.tipo}`;
+
+                const botao = document.createElement("button");
+                botao.className = "botao-excluir";
+                botao.textContent = "Excluir";
+                botao.addEventListener("click", () => excluirUsuario(u.usuario));
+
+                card.appendChild(texto);
+                card.appendChild(botao);
+                div.appendChild(card);
+            });
+        })
+        .catch(() => {
+            document.getElementById("listaUsuarios").textContent =
+                "Erro ao carregar usuários.";
         });
+    }
 
-    });
+    // Excluir usuário
+    function excluirUsuario(usuario) {
+        if (!confirm(`Deseja realmente excluir o usuário ${usuario}?`)) {
+            return;
+        }
 
-
-
-// 2. Carregar a lista os usuários cadastrados
-function carregarUsuarios() {
-    fetch("/usuarios")
-    .then(res => res.json())
-    .then(usuarios => {
-        const div = document.getElementById
-        ("listaUsuarios");
-        div.innerHTML = "";
-        
-        
-        
-        usuarios.forEach(u =>
-            {
-                div.innerHTML += `
-                <div class="card"
-                <b>Usuário:</b> ${u.usuario} |
-                <b>Setor:</b> ${u.tipo}
-                </div>
-                
-
-                `;
-                
+        fetch(`${API_BASE}/usuarios/${encodeURIComponent(usuario)}`, {
+            method: "DELETE"
+        })
+        .then(res => res.json())
+        .then(dados => {
+            if (dados.erro) {
+                alert("Erro: " + dados.erro);
+                return;
             }
-        );
-    });
-}
 
-// Carrega a lista automaticamente ao abrir a pagina
-carregarUsuarios();
-        
-    
+            alert("Usuário excluído com sucesso!");
+            carregarUsuarios();
+        })
+        .catch(() => alert("Erro ao excluir usuário."));
+    }
+
+    carregarUsuarios();
 </script>
-
-
-
-<style>
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-    }
-
-    body {
-        font-family: 'Segoe UI', Arial, sans-serif;
-        min-height: 100vh;
-        background: #0b0b0b;
-        color: #f5f5f5;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        padding: 30px 15px;
-    }
-
-    .container {
-        width: 100%;
-        max-width: 520px;
-        background: #161616;
-        padding: 35px;
-        border: 1px solid #333;
-        border-top: 4px solid #e50914;
-        border-radius: 14px;
-        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6);
-    }
-
-    a {
-        transition: color 0.3s;
-    }
-
-    a:hover {
-        color: #ff333d !important;
-    }
-
-    h2 {
-        font-size: 27px;
-        text-align: center;
-        margin-bottom: 28px;
-        color: #fff;
-        letter-spacing: 0.5px;
-    }
-
-    h2::after {
-        content: "";
-        display: block;
-        width: 55px;
-        height: 3px;
-        background: #e50914;
-        margin: 12px auto 0;
-        border-radius: 5px;
-    }
-
-    form {
-        display: flex;
-        flex-direction: column;
-        gap: 15px;
-    }
-
-    input,
-    select {
-        width: 100%;
-        padding: 14px 15px;
-        border: 1px solid #3a3a3a;
-        border-radius: 8px;
-        background: #222;
-        color: #fff;
-        font-size: 14px;
-        outline: none;
-        transition: border-color 0.3s, box-shadow 0.3s;
-    }
-
-    input::placeholder {
-        color: #999;
-    }
-
-    input:focus,
-    select:focus {
-        border-color: #e50914;
-        box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.15);
-    }
-
-    select {
-        cursor: pointer;
-    }
-
-    select option {
-        background: #222;
-        color: #fff;
-    }
-
-    button {
-        width: 100%;
-        padding: 14px;
-        margin-top: 5px;
-        border: none;
-        border-radius: 8px;
-        background: #e50914;
-        color: white;
-        font-size: 15px;
-        font-weight: bold;
-        cursor: pointer;
-        transition: background 0.3s, transform 0.2s;
-    }
-
-    button:hover {
-        background: #b80710;
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(229, 9, 20, 0.2);
-    }
-
-    hr {
-        border: none;
-        border-top: 1px solid #383838;
-        margin: 28px 0 !important;
-    }
-
-    h3 {
-        font-size: 18px;
-        color: #fff;
-        margin-bottom: 18px;
-        padding-left: 10px;
-        border-left: 3px solid #e50914;
-    }
-
-    #listaUsuarios {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .card {
-        background: #202020;
-        border: 1px solid #363636;
-        border-left: 4px solid #e50914;
-        border-radius: 8px;
-        padding: 16px;
-        margin-bottom: 10px;
-        color: #ddd;
-        font-size: 14px;
-        line-height: 1.8;
-        overflow-wrap: anywhere;
-        transition: background 0.3s, transform 0.2s;
-    }
-
-    .card:hover {
-        background: #292929;
-        transform: translateX(3px);
-    }
-
-    .card b {
-        color: #fff;
-    }
-
-    @media (max-width: 480px) {
-        body {
-            padding: 15px 10px;
-            align-items: flex-start;
-        }
-
-        .container {
-            padding: 25px 18px;
-            margin-top: 15px;
-        }
-
-        h2 {
-            font-size: 23px;
-        }
-    }
-    
-        
-
-</style>
-
-
-
-
-
 
 </body>
 </html>
