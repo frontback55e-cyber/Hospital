@@ -5,101 +5,192 @@ const cors = require("cors");
 
 const app = express();
 
-// ======================================
-// CONFIGURAÇÕES
-// ======================================
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors());
 
-app.use(express.static(
-  path.join(__dirname, "../frontend")
-));
+app.use(express.static(path.join(__dirname, "../frontend")));
 
 // ======================================
 // BANCO DE DADOS
 // ======================================
 
-const DB_FILE = path.join(
-  __dirname,
-  "../backend/db.json"
-);
+const DB_CANDIDATOS = [
+  path.resolve(__dirname, "../backend/db.json"),
+  path.resolve(__dirname, "../db.json"),
+  path.resolve(__dirname, "db.json")
+];
 
-console.log("Caminho do banco:", DB_FILE);
+const DB_FILE = DB_CANDIDATOS.find(arquivo => fs.existsSync(arquivo)) || DB_CANDIDATOS[0];
+
+console.log("BANCO DE DADOS EM USO:", DB_FILE);
+
+function separarJSONsConcatenados(texto) {
+  const partes = [];
+  let inicio = -1;
+  let profundidade = 0;
+  let emString = false;
+  let escape = false;
+
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+
+    if (emString) {
+      if (escape) escape = false;
+      else if (c === "\\") escape = true;
+      else if (c === '"') emString = false;
+      continue;
+    }
+
+    if (c === '"') {
+      emString = true;
+      continue;
+    }
+
+    if (c === '{') {
+      if (profundidade === 0) inicio = i;
+      profundidade++;
+    } else if (c === '}') {
+      profundidade--;
+
+      if (profundidade === 0 && inicio !== -1) {
+        partes.push(JSON.parse(texto.slice(inicio, i + 1)));
+        inicio = -1;
+      }
+
+      if (profundidade < 0) {
+        throw new Error("Estrutura JSON inválida.");
+      }
+    }
+  }
+
+  if (profundidade !== 0 || emString || partes.length === 0) {
+    throw new Error("Não foi possível recuperar o conteúdo do db.json.");
+  }
+
+  return partes;
+}
+
+function mesclarBancos(partes) {
+  const resultado = {};
+
+  for (const parte of partes) {
+    for (const [chave, valor] of Object.entries(parte)) {
+      if (Array.isArray(valor)) {
+        if (!Array.isArray(resultado[chave])) resultado[chave] = [];
+
+        for (const item of valor) {
+          const chaveItem = item && typeof item === "object"
+            ? (item.id != null
+              ? `id:${item.id}`
+              : item.usuario
+                ? `usuario:${String(item.usuario).trim().toLowerCase()}`
+                : item.nome
+                  ? `nome:${String(item.nome).trim().toLowerCase()}`
+                  : null)
+            : null;
+
+          if (chaveItem) {
+            const pos = resultado[chave].findIndex(atual => {
+              if (!atual || typeof atual !== "object") return false;
+
+              const atualKey = atual.id != null
+                ? `id:${atual.id}`
+                : atual.usuario
+                  ? `usuario:${String(atual.usuario).trim().toLowerCase()}`
+                  : atual.nome
+                    ? `nome:${String(atual.nome).trim().toLowerCase()}`
+                    : null;
+
+              return atualKey === chaveItem;
+            });
+
+            if (pos >= 0) {
+              resultado[chave][pos] = {
+                ...resultado[chave][pos],
+                ...item
+              };
+            } else {
+              resultado[chave].push(item);
+            }
+          } else {
+            resultado[chave].push(item);
+          }
+        }
+      } else if (valor !== null && valor !== undefined) {
+        resultado[chave] = valor;
+      } else if (!(chave in resultado)) {
+        resultado[chave] = valor;
+      }
+    }
+  }
+
+  return resultado;
+}
 
 function readDB() {
   if (!fs.existsSync(DB_FILE)) {
-    throw new Error(
-      "Arquivo db.json não encontrado em: " + DB_FILE
-    );
+    throw new Error("Arquivo db.json não encontrado em: " + DB_FILE);
   }
+
+  const texto = fs.readFileSync(DB_FILE, "utf8");
+  let data;
 
   try {
-    const data = JSON.parse(
-      fs.readFileSync(DB_FILE, "utf8")
-    );
+    data = JSON.parse(texto);
+  } catch (erroJSON) {
+    try {
+      const partes = separarJSONsConcatenados(texto);
+      data = mesclarBancos(partes);
 
-    return {
-      ...data,
-      usuarios: Array.isArray(data.usuarios) ? data.usuarios : [],
-      pacientes: Array.isArray(data.pacientes) ? data.pacientes : [],
-      triagens: Array.isArray(data.triagens) ? data.triagens : [],
-      consultas: Array.isArray(data.consultas) ? data.consultas : [],
-      tvAtual: data.tvAtual || null,
-      tvHistorico: Array.isArray(data.tvHistorico) ? data.tvHistorico : [],
-      estoque: Array.isArray(data.estoque) ? data.estoque : [],
-      entradas: Array.isArray(data.entradas) ? data.entradas : []
-    };
+      fs.writeFileSync(
+        DB_FILE,
+        JSON.stringify(data, null, 2),
+        "utf8"
+      );
 
-  } catch (error) {
-    console.error("Erro ao ler banco:", error);
-    throw error;
+      console.log(`db.json recuperado: ${partes.length} blocos JSON unidos.`);
+    } catch (erroRecuperacao) {
+      console.error("Erro ao recuperar db.json:", erroRecuperacao);
+      throw erroJSON;
+    }
   }
+
+  return {
+    ...data,
+    usuarios: Array.isArray(data.usuarios) ? data.usuarios : [],
+    pacientes: Array.isArray(data.pacientes) ? data.pacientes : [],
+    triagens: Array.isArray(data.triagens) ? data.triagens : [],
+    consultas: Array.isArray(data.consultas) ? data.consultas : [],
+    tvAtual: data.tvAtual || null,
+    tvHistorico: Array.isArray(data.tvHistorico) ? data.tvHistorico : [],
+    estoque: Array.isArray(data.estoque) ? data.estoque : [],
+    entradas: Array.isArray(data.entradas) ? data.entradas : []
+  };
 }
 
 function writeDB(data) {
-  const pasta = path.dirname(DB_FILE);
-
-  if (!fs.existsSync(pasta)) {
-    fs.mkdirSync(pasta, { recursive: true });
-  }
-
-  fs.writeFileSync(
-    DB_FILE,
-    JSON.stringify(data, null, 2),
-    "utf8"
-  );
+  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
 }
 
 // ======================================
-// USUÁRIOS - LISTAR
+// USUÁRIOS
 // ======================================
 
 app.get("/usuarios", (req, res) => {
   try {
     const db = readDB();
 
-    const usuarios = db.usuarios.map(u => ({
+    res.json(db.usuarios.map(u => ({
       id: u.id,
       usuario: u.usuario,
       tipo: u.tipo
-    }));
-
-    return res.json(usuarios);
-
+    })));
   } catch (error) {
-    console.error("Erro ao listar usuários:", error);
-
-    return res.status(500).json({
-      erro: "Erro ao buscar usuários"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao buscar usuários" });
   }
 });
-
-// ======================================
-// USUÁRIOS - CADASTRAR
-// ======================================
 
 app.post("/usuarios", (req, res) => {
   try {
@@ -111,20 +202,13 @@ app.post("/usuarios", (req, res) => {
     const tipo = String(b.tipo || "").trim();
 
     if (!usuario || !senha || !tipo) {
-      return res.status(400).json({
-        erro: "Preencha todos os campos."
-      });
+      return res.status(400).json({ erro: "Preencha todos os campos." });
     }
 
-    const existente = db.usuarios.find(u =>
-      String(u.usuario || "").trim().toLowerCase() ===
-      usuario.toLowerCase()
-    );
-
-    if (existente) {
-      return res.status(409).json({
-        erro: "Esse usuário já está cadastrado."
-      });
+    if (db.usuarios.some(u =>
+      String(u.usuario || "").trim().toLowerCase() === usuario.toLowerCase()
+    )) {
+      return res.status(409).json({ erro: "Esse usuário já está cadastrado." });
     }
 
     const novoUsuario = {
@@ -138,7 +222,7 @@ app.post("/usuarios", (req, res) => {
     db.usuarios.push(novoUsuario);
     writeDB(db);
 
-    return res.status(201).json({
+    res.status(201).json({
       sucesso: true,
       mensagem: "Usuário cadastrado com sucesso!",
       usuario: {
@@ -147,91 +231,51 @@ app.post("/usuarios", (req, res) => {
         tipo: novoUsuario.tipo
       }
     });
-
   } catch (error) {
-    console.error("Erro ao cadastrar usuário:", error);
-
-    return res.status(500).json({
-      erro: "Erro ao cadastrar usuário."
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao cadastrar usuário." });
   }
 });
-
-// ======================================
-// USUÁRIOS - EXCLUIR
-// ======================================
 
 app.delete("/usuarios/:id", (req, res) => {
   try {
     const db = readDB();
-    const identificador = String(req.params.id);
-
-    const quantidadeAntes = db.usuarios.length;
+    const antes = db.usuarios.length;
 
     db.usuarios = db.usuarios.filter(u =>
-      String(u.id) !== identificador
+      String(u.id) !== String(req.params.id)
     );
 
-    if (db.usuarios.length === quantidadeAntes) {
-      return res.status(404).json({
-        sucesso: false,
-        erro: "Usuário não encontrado."
-      });
+    if (db.usuarios.length === antes) {
+      return res.status(404).json({ sucesso: false, erro: "Usuário não encontrado." });
     }
 
     writeDB(db);
-
-    return res.json({
-      sucesso: true,
-      mensagem: "Usuário excluído com sucesso!"
-    });
-
+    res.json({ sucesso: true, mensagem: "Usuário excluído com sucesso!" });
   } catch (error) {
-    console.error("Erro ao excluir usuário:", error);
-
-    return res.status(500).json({
-      sucesso: false,
-      erro: "Erro ao excluir usuário."
-    });
+    console.error(error);
+    res.status(500).json({ sucesso: false, erro: "Erro ao excluir usuário." });
   }
 });
 
 // ======================================
-// ROTA INICIAL
+// ROTAS INICIAIS E LOGIN
 // ======================================
 
 app.get("/", (req, res) => {
   res.send("Sistema Hospitalar funcionando!");
 });
 
-// ======================================
-// TESTE DO SERVIDOR
-// ======================================
-
 app.get("/health", (req, res) => {
-  res.json({
-    sucesso: true,
-    mensagem: "Servidor funcionando!"
-  });
+  res.json({ sucesso: true, mensagem: "Servidor funcionando!" });
 });
-
-// ======================================
-// LOGIN
-// ======================================
 
 app.post("/login", (req, res) => {
   try {
     const db = readDB();
 
-    const usuario = String(
-      req.body.usuario || ""
-    ).trim();
-
-    const senha = String(
-      req.body.senha || ""
-    );
-
-    console.log("Tentativa de login:", usuario);
+    const usuario = String(req.body.usuario || "").trim();
+    const senha = String(req.body.senha || "");
 
     const user = db.usuarios.find(u =>
       String(u.usuario || "").trim() === usuario &&
@@ -239,22 +283,13 @@ app.post("/login", (req, res) => {
     );
 
     if (!user) {
-      return res.status(401).json({
-        erro: "Login inválido"
-      });
+      return res.status(401).json({ erro: "Login inválido" });
     }
 
-    return res.json({
-      usuario: user.usuario,
-      tipo: user.tipo
-    });
-
+    res.json({ usuario: user.usuario, tipo: user.tipo });
   } catch (error) {
-    console.error("Erro no login:", error);
-
-    return res.status(500).json({
-      erro: "Erro interno ao realizar login"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro interno ao realizar login" });
   }
 });
 
@@ -279,13 +314,9 @@ app.post("/atendimento", (req, res) => {
     writeDB(db);
 
     res.json(paciente);
-
   } catch (error) {
-    console.error("Erro no atendimento:", error);
-
-    res.status(500).json({
-      erro: "Erro ao cadastrar paciente"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao cadastrar paciente" });
   }
 });
 
@@ -300,13 +331,9 @@ app.post("/triagem", (req, res) => {
     let risco = req.body.risco;
     const temperatura = Number(req.body.temperatura);
 
-    if (temperatura >= 39) {
-      risco = "vermelho";
-    } else if (temperatura >= 38) {
-      risco = "amarelo";
-    } else if (!risco) {
-      risco = "verde";
-    }
+    if (temperatura >= 39) risco = "vermelho";
+    else if (temperatura >= 38) risco = "amarelo";
+    else if (!risco) risco = "verde";
 
     const triagem = {
       id: Date.now(),
@@ -324,36 +351,39 @@ app.post("/triagem", (req, res) => {
     writeDB(db);
 
     res.json(triagem);
-
   } catch (error) {
-    console.error("Erro na triagem:", error);
-
-    res.status(500).json({
-      erro: "Erro ao registrar triagem"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao registrar triagem" });
   }
 });
-
-// ======================================
-// LISTAR TRIAGENS
-// ======================================
 
 app.get("/triagens", (req, res) => {
   try {
-    const db = readDB();
-    res.json(db.triagens);
-
+    res.json(readDB().triagens);
   } catch (error) {
-    console.error("Erro ao listar triagens:", error);
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao buscar triagens" });
+  }
+});
 
-    res.status(500).json({
-      erro: "Erro ao buscar triagens"
-    });
+app.delete("/triagens/:id", (req, res) => {
+  try {
+    const db = readDB();
+
+    db.triagens = db.triagens.filter(t =>
+      Number(t.id) !== Number(req.params.id)
+    );
+
+    writeDB(db);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao excluir triagem" });
   }
 });
 
 // ======================================
-// LISTA DE MEDICAÇÕES
+// MEDICAMENTOS
 // ======================================
 
 app.get("/lista-medicacoes", (req, res) => {
@@ -370,10 +400,6 @@ app.get("/lista-medicacoes", (req, res) => {
     "Soro fisiológico"
   ]);
 });
-
-// ======================================
-// ESTOQUE - FUNÇÃO DE BAIXA
-// ======================================
 
 function baixarEstoque(db, nomeMedicacao, quantidade) {
   if (!nomeMedicacao) return null;
@@ -395,14 +421,9 @@ function baixarEstoque(db, nomeMedicacao, quantidade) {
   return item;
 }
 
-// ======================================
-// CONSULTA - SALVA E BAIXA ESTOQUE
-// ======================================
-
 app.post("/consulta", (req, res) => {
   try {
     const db = readDB();
-
     const quantidade = Number(req.body.quantidade || 1);
 
     const consulta = {
@@ -417,11 +438,7 @@ app.post("/consulta", (req, res) => {
 
     db.consultas.push(consulta);
 
-    const itemBaixado = baixarEstoque(
-      db,
-      req.body.medicacao,
-      quantidade
-    );
+    const itemBaixado = baixarEstoque(db, req.body.medicacao, quantidade);
 
     writeDB(db);
 
@@ -433,13 +450,9 @@ app.post("/consulta", (req, res) => {
         ? `Baixado ${quantidade} ${itemBaixado.unidade}. Restam ${itemBaixado.quantidade}.`
         : "Consulta salva, medicamento não encontrado no estoque."
     });
-
   } catch (error) {
-    console.error("Erro na consulta:", error);
-
-    res.status(500).json({
-      erro: "Erro ao registrar consulta"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao registrar consulta" });
   }
 });
 
@@ -450,9 +463,7 @@ app.post("/consulta", (req, res) => {
 app.post("/alta", (req, res) => {
   try {
     const db = readDB();
-    const nomePaciente = String(
-      req.body.paciente || ""
-    ).trim();
+    const nomePaciente = String(req.body.paciente || "").trim();
 
     let itemBaixado = null;
 
@@ -465,13 +476,10 @@ app.post("/alta", (req, res) => {
     }
 
     const triagem = db.triagens.find(t =>
-      String(t.nome || "").trim().toLowerCase() ===
-      nomePaciente.toLowerCase()
+      String(t.nome || "").trim().toLowerCase() === nomePaciente.toLowerCase()
     );
 
-    if (triagem) {
-      triagem.status = "alta";
-    }
+    if (triagem) triagem.status = "alta";
 
     writeDB(db);
 
@@ -480,79 +488,18 @@ app.post("/alta", (req, res) => {
       paciente: nomePaciente,
       estoqueAtual: itemBaixado ? itemBaixado.quantidade : null
     });
-
   } catch (error) {
-    console.error("Erro na alta:", error);
-
-    res.status(500).json({
-      erro: "Erro ao registrar alta"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao registrar alta" });
   }
 });
-
-// ======================================
-// MEDICAÇÕES
-// ======================================
 
 app.get("/medicacoes", (req, res) => {
   try {
-    const db = readDB();
-    res.json(db.consultas);
-
+    res.json(readDB().consultas);
   } catch (error) {
-    console.error("Erro ao buscar medicações:", error);
-
-    res.status(500).json({
-      erro: "Erro ao buscar medicações"
-    });
-  }
-});
-
-// ======================================
-// VERIFICAR BANCO
-// ======================================
-
-app.get("/status-banco", (req, res) => {
-  try {
-    const db = readDB();
-
-    res.json({
-      funcionando: true,
-      usuarios: db.usuarios.length,
-      pacientes: db.pacientes.length,
-      triagens: db.triagens.length,
-      consultas: db.consultas.length
-    });
-
-  } catch (error) {
-    res.status(500).json({
-      funcionando: false,
-      erro: error.message
-    });
-  }
-});
-
-// ======================================
-// EXCLUIR TRIAGEM
-// ======================================
-
-app.delete("/triagens/:id", (req, res) => {
-  try {
-    const db = readDB();
-    const id = Number(req.params.id);
-
-    db.triagens = db.triagens.filter(t => t.id !== id);
-
-    writeDB(db);
-
-    res.json({ ok: true });
-
-  } catch (error) {
-    console.error("Erro ao excluir triagem:", error);
-
-    res.status(500).json({
-      erro: "Erro ao excluir triagem"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao buscar medicações" });
   }
 });
 
@@ -567,63 +514,38 @@ app.post("/tv/chamar", (req, res) => {
 
     const chamada = {
       id: Date.now(),
-      paciente: String(
-        b.paciente || b.nome || b.nomePaciente || ""
-      ).trim(),
-      localTipo: String(
-        b.localTipo || b.tipo || "GUICHÊ"
-      ).trim(),
-      localNumero: String(
-        b.localNumero || b.guiche || b.numero || b.local || ""
-      ).trim(),
+      paciente: String(b.paciente || b.nome || b.nomePaciente || "").trim(),
+      localTipo: String(b.localTipo || b.tipo || "GUICHÊ").trim(),
+      localNumero: String(b.localNumero || b.guiche || b.numero || b.local || "").trim(),
       data: new Date().toISOString()
     };
 
     if (!chamada.paciente || !chamada.localNumero) {
-      return res.status(400).json({
-        erro: "Informe paciente e guichê.",
-        recebido: b
-      });
+      return res.status(400).json({ erro: "Informe paciente e guichê.", recebido: b });
     }
 
     db.tvAtual = chamada;
-
-    db.tvHistorico = [
-      chamada,
-      ...(db.tvHistorico || [])
-    ].slice(0, 20);
+    db.tvHistorico = [chamada, ...(db.tvHistorico || [])].slice(0, 20);
 
     writeDB(db);
 
-    res.json({
-      mensagem: "Paciente enviado!",
-      chamada
-    });
-
+    res.json({ mensagem: "Paciente enviado!", chamada });
   } catch (error) {
-    console.error("Erro ao chamar paciente:", error);
-
-    res.status(500).json({
-      erro: "Erro ao chamar paciente"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao chamar paciente" });
   }
 });
 
 app.get("/tv/chamada", (req, res) => {
   try {
     const db = readDB();
-
     res.json({
       chamada: db.tvAtual || null,
       historico: db.tvHistorico || []
     });
-
   } catch (error) {
-    console.error("Erro ao buscar chamada:", error);
-
-    res.status(500).json({
-      erro: "Erro ao buscar chamada"
-    });
+    console.error(error);
+    res.status(500).json({ erro: "Erro ao buscar chamada" });
   }
 });
 
@@ -631,459 +553,170 @@ app.get("/tv/chamada", (req, res) => {
 // ESTOQUE / ALMOXARIFADO
 // ======================================
 
-
-// ======================================
-// ESTOQUE / ALMOXARIFADO
-// ======================================
-
-// LISTAR MEDICAMENTOS
-
-// ================================
-// ESTOQUE / ALMOXARIFADO
-// ================================
-
-// LISTAR MEDICAMENTOS
 app.get("/estoque", (req, res) => {
   try {
-    const db = readDB();
-
-    if (!Array.isArray(db.estoque)) {
-      db.estoque = [];
-      writeDB(db);
-    }
-
-    return res.status(200).json(db.estoque);
+    res.json(readDB().estoque);
   } catch (error) {
     console.error("Erro ao buscar estoque:", error);
-
-    return res.status(500).json({
-      sucesso: false,
-      erro: error.message
-    });
+    res.status(500).json({ erro: "Erro ao buscar estoque" });
   }
 });
 
-// CADASTRAR MEDICAMENTO
 app.post("/estoque", (req, res) => {
   try {
     const db = readDB();
+    const b = req.body || {};
 
-    if (!Array.isArray(db.estoque)) {
-      db.estoque = [];
+    const nome = String(b.nome || b.medicamento || "").trim();
+    const quantidade = Number(b.quantidade ?? b.quantidadeInicial ?? 0);
+
+    if (!nome) {
+      return res.status(400).json({ sucesso: false, erro: "Informe o nome do medicamento." });
     }
 
-    const { nome, quantidade, unidade, categoria } = req.body;
-
-    if (!nome || quantidade === undefined || quantidade === "" || !unidade) {
-      return res.status(400).json({
-        sucesso: false,
-        mensagem: "Preencha o nome, a quantidade e a unidade do medicamento."
-      });
-    }
-
-    const quantidadeNumero = Number(quantidade);
-
-    if (!Number.isFinite(quantidadeNumero) || quantidadeNumero < 0) {
-      return res.status(400).json({
-        sucesso: false,
-        mensagem: "Informe uma quantidade válida."
-      });
+    if (!Number.isFinite(quantidade) || quantidade < 0) {
+      return res.status(400).json({ sucesso: false, erro: "Quantidade inválida." });
     }
 
     const medicamento = {
-      id: Date.now().toString(),
-      nome: String(nome).trim(),
-      quantidade: quantidadeNumero,
-      unidade: String(unidade).trim(),
-      categoria: categoria ? String(categoria).trim() : "",
+      id: Date.now(),
+      nome,
+      quantidade,
+      unidade: String(b.unidade || "Comprimidos"),
+      categoria: String(b.categoria || ""),
       createdAt: new Date().toISOString()
     };
 
     db.estoque.push(medicamento);
     writeDB(db);
 
-    return res.status(201).json({
+    res.status(201).json({
       sucesso: true,
       mensagem: "Medicamento cadastrado com sucesso!",
-      medicamento: medicamento
+      medicamento
     });
   } catch (error) {
     console.error("Erro ao cadastrar medicamento:", error);
-
-    return res.status(500).json({
-      sucesso: false,
-      mensagem: "Erro ao salvar medicamento.",
-      erro: error.message
-    });
+    res.status(500).json({ sucesso: false, erro: "Erro ao cadastrar medicamento." });
   }
 });
 
-// ATUALIZAR MEDICAMENTO
-app.patch("/estoque/:id", (req, res) => {
-  try {
-    const db = readDB();
-
-    if (!Array.isArray(db.estoque)) {
-      db.estoque = [];
-    }
-
-    const id = String(req.params.id);
-
-    const indice = db.estoque.findIndex(
-      item => String(item.id) === id
-    );
-
-    if (indice === -1) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Medicamento não encontrado."
-      });
-    }
-
-    const atual = db.estoque[indice];
-
-    const atualizado = {
-      ...atual,
-      ...req.body,
-      id: atual.id
-    };
-
-    if (req.body.quantidade !== undefined) {
-      const quantidade = Number(req.body.quantidade);
-
-      if (!Number.isFinite(quantidade) || quantidade < 0) {
-        return res.status(400).json({
-          sucesso: false,
-          mensagem: "Quantidade inválida."
-        });
-      }
-
-      atualizado.quantidade = quantidade;
-    }
-
-    db.estoque[indice] = atualizado;
-    writeDB(db);
-
-    return res.status(200).json({
-      sucesso: true,
-      mensagem: "Estoque atualizado com sucesso!",
-      medicamento: atualizado
-    });
-  } catch (error) {
-    console.error("Erro ao atualizar estoque:", error);
-
-    return res.status(500).json({
-      sucesso: false,
-      mensagem: "Erro ao atualizar medicamento.",
-      erro: error.message
-    });
-  }
-});
-
-// ATUALIZAR MEDICAMENTO VIA PUT
 app.put("/estoque/:id", (req, res) => {
   try {
     const db = readDB();
+    const id = Number(req.params.id);
 
-    if (!Array.isArray(db.estoque)) {
-      db.estoque = [];
+    const medicamento = db.estoque.find(x => Number(x.id) === id);
+
+    if (!medicamento) {
+      return res.status(404).json({ sucesso: false, erro: "Medicamento não encontrado." });
     }
 
-    const id = String(req.params.id);
-
-    const indice = db.estoque.findIndex(
-      item => String(item.id) === id
-    );
-
-    if (indice === -1) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Medicamento não encontrado."
-      });
+    if (req.body.quantidade !== undefined) {
+      const quantidade = Number(req.body.quantidade);
+      if (!Number.isFinite(quantidade) || quantidade < 0) {
+        return res.status(400).json({ sucesso: false, erro: "Quantidade inválida." });
+      }
+      medicamento.quantidade = quantidade;
     }
 
-    const atual = db.estoque[indice];
-
-    db.estoque[indice] = {
-      ...atual,
-      ...req.body,
-      id: atual.id
-    };
+    if (req.body.nome !== undefined) medicamento.nome = String(req.body.nome).trim();
+    if (req.body.unidade !== undefined) medicamento.unidade = String(req.body.unidade);
+    if (req.body.categoria !== undefined) medicamento.categoria = String(req.body.categoria);
 
     writeDB(db);
-
-    return res.status(200).json({
-      sucesso: true,
-      mensagem: "Medicamento atualizado com sucesso!",
-      medicamento: db.estoque[indice]
-    });
+    res.json({ sucesso: true, medicamento });
   } catch (error) {
     console.error("Erro ao atualizar medicamento:", error);
-
-    return res.status(500).json({
-      sucesso: false,
-      mensagem: "Erro ao atualizar medicamento.",
-      erro: error.message
-    });
+    res.status(500).json({ sucesso: false, erro: "Erro ao atualizar medicamento." });
   }
 });
 
-// EXCLUIR MEDICAMENTO
-app.delete("/estoque/:id", (req, res) => {
+app.patch("/estoque/:id", (req, res) => {
   try {
     const db = readDB();
+    const medicamento = db.estoque.find(x => Number(x.id) === Number(req.params.id));
 
-    if (!Array.isArray(db.estoque)) {
-      db.estoque = [];
-    }
-
-    const id = String(req.params.id);
-
-    const indice = db.estoque.findIndex(
-      item => String(item.id) === id
-    );
-
-    if (indice === -1) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Medicamento não encontrado."
-      });
-    }
-
-    const removido = db.estoque.splice(indice, 1)[0];
-
-    writeDB(db);
-
-    return res.status(200).json({
-      sucesso: true,
-      mensagem: "Medicamento excluído com sucesso!",
-      medicamento: removido
-    });
-  } catch (error) {
-    console.error("Erro ao excluir medicamento:", error);
-
-    return res.status(500).json({
-      sucesso: false,
-      mensagem: "Erro ao excluir medicamento.",
-      erro: error.message
-    });
-  }
-});
-
-
-// ATUALIZAR MEDICAMENTO
-app.put("/estoque/:id", (req, res) => {
-  try {
-    const db = readDB();
-
-    const item = db.estoque.find(
-      x => Number(x.id) === Number(req.params.id)
-    );
-
-    if (!item) {
-      return res.status(404).json({
-        erro: "Medicamento não encontrado."
-      });
+    if (!medicamento) {
+      return res.status(404).json({ sucesso: false, erro: "Medicamento não encontrado." });
     }
 
     if (req.body.quantidade !== undefined) {
       const quantidade = Number(req.body.quantidade);
-
-      if (!Number.isInteger(quantidade) || quantidade < 0) {
-        return res.status(400).json({
-          erro: "Quantidade inválida."
-        });
+      if (!Number.isFinite(quantidade) || quantidade < 0) {
+        return res.status(400).json({ sucesso: false, erro: "Quantidade inválida." });
       }
 
-      item.quantidade = quantidade;
+      medicamento.quantidade = Number(medicamento.quantidade || 0) + quantidade;
     }
 
-    if (req.body.nome) {
-      item.nome = String(req.body.nome).trim();
-    }
-
-    if (req.body.unidade) {
-      item.unidade = req.body.unidade;
-    }
-
-    if (req.body.categoria) {
-      item.categoria = req.body.categoria;
-    }
+    if (req.body.nome !== undefined) medicamento.nome = String(req.body.nome).trim();
+    if (req.body.unidade !== undefined) medicamento.unidade = String(req.body.unidade);
+    if (req.body.categoria !== undefined) medicamento.categoria = String(req.body.categoria);
 
     writeDB(db);
-
-    return res.json({
-      sucesso: true,
-      mensagem: "Medicamento atualizado!",
-      medicamento: item
-    });
-
+    res.json({ sucesso: true, medicamento });
   } catch (error) {
-    console.error("Erro ao atualizar estoque:", error);
-
-    res.status(500).json({
-      erro: "Erro ao atualizar estoque."
-    });
+    console.error("Erro ao repor medicamento:", error);
+    res.status(500).json({ sucesso: false, erro: "Erro ao repor medicamento." });
   }
 });
 
-
-// REPOR ESTOQUE (COMPATIBILIDADE COM PATCH)
-app.patch("/estoque/:id", (req, res) => {
-  try {
-    const db = readDB();
-
-    const item = db.estoque.find(
-      x => Number(x.id) === Number(req.params.id)
-    );
-
-    if (!item) {
-      return res.status(404).json({
-        erro: "Medicamento não encontrado."
-      });
-    }
-
-    const quantidade = Number(req.body.quantidade);
-
-    if (!Number.isInteger(quantidade) || quantidade <= 0) {
-      return res.status(400).json({
-        erro: "Informe uma quantidade válida."
-      });
-    }
-
-    item.quantidade =
-      Number(item.quantidade || 0) + quantidade;
-
-    writeDB(db);
-
-    return res.json({
-      sucesso: true,
-      mensagem: "Estoque atualizado com sucesso!",
-      medicamento: item
-    });
-
-  } catch (error) {
-    console.error("Erro ao repor estoque:", error);
-
-    res.status(500).json({
-      erro: "Erro ao repor estoque."
-    });
-  }
-});
-
-
-// EXCLUIR MEDICAMENTO
 app.delete("/estoque/:id", (req, res) => {
   try {
     const db = readDB();
+    const antes = db.estoque.length;
 
-    const indice = db.estoque.findIndex(
-      x => Number(x.id) === Number(req.params.id)
-    );
+    db.estoque = db.estoque.filter(x => Number(x.id) !== Number(req.params.id));
 
-    if (indice === -1) {
-      return res.status(404).json({
-        erro: "Medicamento não encontrado."
-      });
+    if (db.estoque.length === antes) {
+      return res.status(404).json({ sucesso: false, erro: "Medicamento não encontrado." });
     }
 
-    db.estoque.splice(indice, 1);
-
     writeDB(db);
-
-    return res.json({
-      sucesso: true,
-      ok: true,
-      mensagem: "Medicamento removido do estoque."
-    });
-
+    res.json({ sucesso: true, mensagem: "Medicamento removido com sucesso!" });
   } catch (error) {
     console.error("Erro ao remover medicamento:", error);
-
-    res.status(500).json({
-      erro: "Erro ao remover medicamento."
-    });
+    res.status(500).json({ sucesso: false, erro: "Erro ao remover medicamento." });
   }
 });
 
+// ======================================
+// STATUS DO BANCO
+// ======================================
 
-// Compatibilidade com páginas que usam PATCH
-app.patch("/estoque/:id", (req, res) => {
+app.get("/status-banco", (req, res) => {
   try {
     const db = readDB();
-
-    const item = db.estoque.find(
-      x => x.id === Number(req.params.id)
-    );
-
-    if (!item) {
-      return res.status(404).json({
-        erro: "Não encontrado"
-      });
-    }
-
-    if (req.body.quantidade !== undefined) {
-      item.quantidade =
-        Number(item.quantidade || 0) +
-        Number(req.body.quantidade || 0);
-    }
-
-    if (req.body.nome) item.nome = req.body.nome;
-    if (req.body.unidade) item.unidade = req.body.unidade;
-    if (req.body.categoria) item.categoria = req.body.categoria;
-
-    writeDB(db);
 
     res.json({
-      medicamento: item
+      funcionando: true,
+      caminho: DB_FILE,
+      usuarios: db.usuarios.length,
+      pacientes: db.pacientes.length,
+      triagens: db.triagens.length,
+      consultas: db.consultas.length,
+      estoque: db.estoque.length
     });
-
   } catch (error) {
-    console.error("Erro ao atualizar estoque:", error);
-
+    console.error(error);
     res.status(500).json({
-      erro: "Erro ao atualizar estoque"
-    });
-  }
-});
-
-app.delete("/estoque/:id", (req, res) => {
-  try {
-    const db = readDB();
-
-    db.estoque = db.estoque.filter(
-      x => x.id !== Number(req.params.id)
-    );
-
-    writeDB(db);
-
-    res.json({ ok: true });
-
-  } catch (error) {
-    console.error("Erro ao remover medicamento:", error);
-
-    res.status(500).json({
-      erro: "Erro ao remover medicamento"
+      funcionando: false,
+      erro: error.message
     });
   }
 });
 
 // ======================================
-// INICIALIZAÇÃO DO SERVIDOR
+// INICIALIZAÇÃO
 // ======================================
 
 const PORT = process.env.PORT || 3000;
 
 if (require.main === module) {
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(
-      `Sistema Hospitalar rodando na porta ${PORT}`
-    );
+    console.log(`Sistema Hospitalar rodando na porta ${PORT}`);
   });
 }
-
-// ======================================
-// EXPORTAÇÃO
-// ======================================
 
 module.exports = app;
