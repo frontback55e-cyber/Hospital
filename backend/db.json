@@ -1,3 +1,4 @@
+
 {
   "usuarios": [
     {
@@ -44,6 +45,30 @@
       "usuario": "walisson",
       "senha": "123",
       "tipo": "atendimento"
+    },
+    {
+      "id": 1,
+      "usuario": "triagem",
+      "senha": "123",
+      "tipo": "triagem"
+    },
+    {
+      "id": 2,
+      "usuario": "medico",
+      "senha": "123",
+      "tipo": "medico"
+    },
+    {
+      "id": 3,
+      "usuario": "atendimento",
+      "senha": "123",
+      "tipo": "atendimento"
+    },
+    {
+      "id": 1792669611453,
+      "usuario": "wali",
+      "senha": "123",
+      "tipo": "triagem"
     }
   ],
   "pacientes": [
@@ -514,38 +539,7 @@
       "obs": "ff",
       "createdAt": "2026-08-06T15:50:01.366Z"
     }
-  ]
-}
-{
-  "usuarios": [
-    {
-      "id": 1,
-      "usuario": "triagem",
-      "senha": "123",
-      "tipo": "triagem"
-    },
-    {
-      "id": 2,
-      "usuario": "medico",
-      "senha": "123",
-      "tipo": "medico"
-    },
-    {
-      "id": 3,
-      "usuario": "atendimento",
-      "senha": "123",
-      "tipo": "atendimento"
-    },
-    {
-      "id": 1792669611453,
-      "usuario": "wali",
-      "senha": "123",
-      "tipo": "triagem"
-    }
   ],
-  "pacientes": [],
-  "triagens": [],
-  "consultas": [],
   "tvAtual": null,
   "tvHistorico": [],
   "estoque": [
@@ -619,5 +613,6 @@
       "unidade": "frascos",
       "categoria": "Solução"
     }
-  ]
+  ],
+  "entradas": []
 }
