@@ -347,20 +347,61 @@ function renderizarTabela(data) {
   });
 }
 
+
 async function darEntrada() {
   const nome = document.getElementById("emNome").value.trim();
   const quantidade = Number(document.getElementById("emQtd").value);
   const unidade = document.getElementById("emUnidade").value;
   const categoria = document.getElementById("emCategoria").value;
 
-  if (!nome) return showToast("Digite o nome do medicamento.", "warning");
-  if (!Number.isInteger(quantidade) || quantidade <= 0) return showToast("Informe uma quantidade válida.", "warning");
+  if (!nome) {
+    return showToast("Digite o nome do medicamento.", "warning");
+  }
+
+  if (!Number.isInteger(quantidade) || quantidade <= 0) {
+    return showToast("Informe uma quantidade válida.", "warning");
+  }
 
   try {
     const data = await requisicaoJSON("/estoque", {
       method: "POST",
-      body: JSON.stringify({nome, quantidade, unidade, categoria})
+      body: JSON.stringify({
+        nome,
+        quantidade,
+        unidade,
+        categoria
+      })
     });
+
+    const medicamento = data.medicamento || data;
+
+    if (!medicamento.id) {
+      throw new Error("O servidor não confirmou o cadastro.");
+    }
+
+    historicoEntradas.unshift({
+      nome: medicamento.nome,
+      qtd: quantidade,
+      unidade: medicamento.unidade,
+      hora: new Date().toLocaleTimeString("pt-BR"),
+      tipo: "Entrada"
+    });
+
+    document.getElementById("emNome").value = "";
+    document.getElementById("emQtd").value = "10";
+
+    renderizarHistorico();
+
+    showToast(data.mensagem || "Medicamento cadastrado com sucesso!");
+
+    await carregarEstoque();
+
+  } catch (erro) {
+    console.error("Erro ao registrar medicamento:", erro);
+    showToast(erro.message || "Erro ao registrar medicamento.", "error");
+  }
+}
+
 
     historicoEntradas.unshift({
       nome: data.medicamento.nome,
