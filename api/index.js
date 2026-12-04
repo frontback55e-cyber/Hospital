@@ -631,92 +631,241 @@ app.get("/tv/chamada", (req, res) => {
 // ESTOQUE / ALMOXARIFADO
 // ======================================
 
+
+// ======================================
+// ESTOQUE / ALMOXARIFADO
+// ======================================
+
+// LISTAR MEDICAMENTOS
 app.get("/estoque", (req, res) => {
   try {
     const db = readDB();
-    res.json(db.estoque);
+
+    res.status(200).json(db.estoque);
 
   } catch (error) {
     console.error("Erro ao buscar estoque:", error);
 
     res.status(500).json({
-      erro: "Erro ao buscar estoque"
+      erro: "Erro ao buscar estoque."
     });
   }
 });
 
+
+// REGISTRAR NOVO MEDICAMENTO
 app.post("/estoque", (req, res) => {
   try {
     const db = readDB();
     const b = req.body || {};
 
-    const item = {
-      id: Date.now(),
-      nome: String(
-        b.nome || b.medicamento || ""
-      ).trim(),
-      quantidade: Number(
-        b.quantidade || b.quantidadeInicial || 0
-      ),
-      unidade: String(b.unidade || "Comprimidos"),
-      categoria: String(b.categoria || ""),
-      createdAt: new Date().toISOString()
-    };
+    const nome = String(
+      b.nome || b.medicamento || ""
+    ).trim();
 
-    if (!item.nome) {
+    const quantidade = Number(
+      b.quantidade || b.quantidadeInicial
+    );
+
+    const unidade = String(
+      b.unidade || "Comprimidos"
+    );
+
+    const categoria = String(
+      b.categoria || "Geral"
+    );
+
+    if (!nome) {
       return res.status(400).json({
-        erro: "Informe o nome do medicamento"
+        erro: "Informe o nome do medicamento."
       });
     }
 
-    db.estoque.push(item);
+    if (!Number.isInteger(quantidade) || quantidade <= 0) {
+      return res.status(400).json({
+        erro: "Informe uma quantidade válida."
+      });
+    }
+
+    if (!Array.isArray(db.estoque)) {
+      db.estoque = [];
+    }
+
+    const existente = db.estoque.find(m =>
+      String(m.nome || "").trim().toLowerCase() ===
+      nome.toLowerCase()
+    );
+
+    if (existente) {
+      return res.status(409).json({
+        erro: "Medicamento já cadastrado. Utilize Repor existente."
+      });
+    }
+
+    const medicamento = {
+      id: Date.now(),
+      nome,
+      quantidade,
+      unidade,
+      categoria,
+      createdAt: new Date().toISOString()
+    };
+
+    db.estoque.push(medicamento);
+
     writeDB(db);
 
-    res.json(item);
+    return res.status(201).json({
+      sucesso: true,
+      mensagem: "Medicamento cadastrado com sucesso!",
+      medicamento: medicamento
+    });
 
   } catch (error) {
     console.error("Erro ao registrar medicamento:", error);
 
-    res.status(500).json({
-      erro: "Erro ao registrar medicamento"
+    return res.status(500).json({
+      erro: "Erro ao registrar medicamento."
     });
   }
 });
 
+
+// ATUALIZAR MEDICAMENTO
 app.put("/estoque/:id", (req, res) => {
   try {
     const db = readDB();
 
     const item = db.estoque.find(
-      x => x.id === Number(req.params.id)
+      x => Number(x.id) === Number(req.params.id)
     );
 
     if (!item) {
       return res.status(404).json({
-        erro: "Não encontrado"
+        erro: "Medicamento não encontrado."
       });
     }
 
     if (req.body.quantidade !== undefined) {
-      item.quantidade = Number(req.body.quantidade);
+      const quantidade = Number(req.body.quantidade);
+
+      if (!Number.isInteger(quantidade) || quantidade < 0) {
+        return res.status(400).json({
+          erro: "Quantidade inválida."
+        });
+      }
+
+      item.quantidade = quantidade;
     }
 
-    if (req.body.nome) item.nome = req.body.nome;
-    if (req.body.unidade) item.unidade = req.body.unidade;
-    if (req.body.categoria) item.categoria = req.body.categoria;
+    if (req.body.nome) {
+      item.nome = String(req.body.nome).trim();
+    }
+
+    if (req.body.unidade) {
+      item.unidade = req.body.unidade;
+    }
+
+    if (req.body.categoria) {
+      item.categoria = req.body.categoria;
+    }
 
     writeDB(db);
 
-    res.json(item);
+    return res.json({
+      sucesso: true,
+      mensagem: "Medicamento atualizado!",
+      medicamento: item
+    });
 
   } catch (error) {
     console.error("Erro ao atualizar estoque:", error);
 
     res.status(500).json({
-      erro: "Erro ao atualizar estoque"
+      erro: "Erro ao atualizar estoque."
     });
   }
 });
+
+
+// REPOR ESTOQUE (COMPATIBILIDADE COM PATCH)
+app.patch("/estoque/:id", (req, res) => {
+  try {
+    const db = readDB();
+
+    const item = db.estoque.find(
+      x => Number(x.id) === Number(req.params.id)
+    );
+
+    if (!item) {
+      return res.status(404).json({
+        erro: "Medicamento não encontrado."
+      });
+    }
+
+    const quantidade = Number(req.body.quantidade);
+
+    if (!Number.isInteger(quantidade) || quantidade <= 0) {
+      return res.status(400).json({
+        erro: "Informe uma quantidade válida."
+      });
+    }
+
+    item.quantidade =
+      Number(item.quantidade || 0) + quantidade;
+
+    writeDB(db);
+
+    return res.json({
+      sucesso: true,
+      mensagem: "Estoque atualizado com sucesso!",
+      medicamento: item
+    });
+
+  } catch (error) {
+    console.error("Erro ao repor estoque:", error);
+
+    res.status(500).json({
+      erro: "Erro ao repor estoque."
+    });
+  }
+});
+
+
+// EXCLUIR MEDICAMENTO
+app.delete("/estoque/:id", (req, res) => {
+  try {
+    const db = readDB();
+
+    const indice = db.estoque.findIndex(
+      x => Number(x.id) === Number(req.params.id)
+    );
+
+    if (indice === -1) {
+      return res.status(404).json({
+        erro: "Medicamento não encontrado."
+      });
+    }
+
+    db.estoque.splice(indice, 1);
+
+    writeDB(db);
+
+    return res.json({
+      sucesso: true,
+      ok: true,
+      mensagem: "Medicamento removido do estoque."
+    });
+
+  } catch (error) {
+    console.error("Erro ao remover medicamento:", error);
+
+    res.status(500).json({
+      erro: "Erro ao remover medicamento."
+    });
+  }
+});
+
 
 // Compatibilidade com páginas que usam PATCH
 app.patch("/estoque/:id", (req, res) => {
